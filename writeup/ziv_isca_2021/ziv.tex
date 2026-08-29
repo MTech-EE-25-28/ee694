@@ -1,0 +1,90 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Zero Inclusion Victim (ZIV) paper Write-up\\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}
+\IEEEauthorblockA{\textit{CADSL Lab, Department of EE} \\
+\textit{Indian Institutive of Technology, Bombay} \\
+25m1229@iitb.ac.in}}
+
+\maketitle
+
+\section{Introduction}
+
+Modern CMPs commonly use an inclusive last-level cache (LLC) because inclusion simplifies cache coherence
+and can reduce coherence-related bandwidth. In an inclusive hierarchy, every block present in a private
+cache must also exist in the shared LLC. Therefore, when the LLC replaces a block that is still present in
+a cache, the private copy must also be invalidated, this is called inclusion victim.
+
+Inclusion victims create three major problems:
+\begin{enumerate}
+  \item performance degradation because live blocks can be unnecessarily evicted from private caches
+  \item higher chances to mount eviction-based timing side channels 
+  \item a restriction on private/mid-level cache capacity. In particular, large L2 caches increase the number of inclusion victims, making inclusive LLCs bad.
+\end{enumerate}
+
+\section{Proposal}
+
+The paper proposes Zero Inclusion Victim (ZIV), an inclusive LLC design that guarantees zero inclusion 
+victims while retaining the benefits of an inclusive cache. The key observation is that the inclusion 
+victim problem is not fundamental to inclusion. It results from forcing the LLC replacement candidate 
+to come only from the set selected by the normal set-indexing function.
+
+When the normal LLC victim is present in a private cache, ZIV relocates that victim to another LLC set 
+containing a safer block-preferably one whose block is not resident in any private cache. A sparse 
+directory records the relocated block's new location. Thus, the LLC can effectively perform global 
+victim selection only when necessary, rather than abandoning set associativity altogether.
+
+The paper explores several ways of identifying a good relocation set: Invalid, NotInPrC, LRUNotInPrC, 
+MaxRRPVNotInPrC, LikelyDeadNotInPrC, and MaxRRPVLikelyDeadNotInPrC. The increasingly sophisticated 
+properties attempt to choose blocks that are progressively safer to evict, also it progressively increases 
+the required hardware requirement.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+  \item The problem is with the victim selection by the replacement policy not with the Inclusion itself.
+  \item Relocation converts a local replacement problem into a selective global replacement problem.
+  \item Property vectors provide an efficient way to find relocation sets.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+  \item Guarantees zero inclusion victims, while the other methods like QBS, SHARP do not.
+  \item Supports larger private caches, ZIV can support mid-level caches half the size of the LLC while acheiving
+    performance close to a non-inclusive cache.
+  \item Flexible Design Space, the choice of different property selection is provided based on the requirements.
+  \item Even in MaxRRPVLikelyDeadNotInPrC support only require 0.099 mm\textsuperscript{2} additional area.
+\end{itemize}
+
+\section{Weaknesses}
+
+\begin{itemize}
+  \item Hardware Complexity increases slitghtly because of the relocation logic, property tracking, additional replacement logic.
+  \item LikelyDeadNotInPrC policy depends on the prediction mechanisms such a CHAR, so their effectiveness depends on their perdictions.
+  \item Sparse directory eviction remains a corner case: if a directory entry tracking a relocated block is evicted, the relocated LLC
+    block must also be invalidated unless an additional mechanism such as zeroDEV is used.
+  \item The ZIV behaviour with respect to prefetchers were not discussed.
+\end{itemize}
+
+\section{Future Work}
+
+The author himself have described some future works that can be carried out like optmizing the relocation set properties, analyze the
+security guanrantees of the ZIV LLC design. Apart from it, studies on the ZIV LLC with prefetchers, and other modern replacement algorithms
+can be studied.
+
+\end{document}
