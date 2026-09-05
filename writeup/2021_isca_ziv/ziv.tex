@@ -65,7 +65,7 @@ the required hardware requirement.
 
 \begin{itemize}
   \item Guarantees zero inclusion victims, while the other methods like QBS, SHARP do not.
-  \item Supports larger private caches, ZIV can support mid-level caches half the size of the LLC while acheiving
+  \item Supports larger private caches, ZIV can support mid-level caches half the size of the LLC while achieving
     performance close to a non-inclusive cache.
   \item Flexible Design Space, the choice of different property selection is provided based on the requirements.
   \item Even in MaxRRPVLikelyDeadNotInPrC support only require 0.099 mm\textsuperscript{2} additional area.
@@ -74,17 +74,17 @@ the required hardware requirement.
 \section{Weaknesses}
 
 \begin{itemize}
-  \item Hardware Complexity increases slitghtly because of the relocation logic, property tracking, additional replacement logic.
-  \item LikelyDeadNotInPrC policy depends on the prediction mechanisms such a CHAR, so their effectiveness depends on their perdictions.
+  \item Hardware Complexity increases slightly because of the relocation logic, property tracking, additional replacement logic.
+  \item LikelyDeadNotInPrC policy depends on the prediction mechanisms such a CHAR, so their effectiveness depends on their predictions.
   \item Sparse directory eviction remains a corner case: if a directory entry tracking a relocated block is evicted, the relocated LLC
     block must also be invalidated unless an additional mechanism such as zeroDEV is used.
-  \item The ZIV behaviour with respect to prefetchers were not discussed.
+  \item The ZIV behavior with respect to prefetchers were not discussed.
 \end{itemize}
 
 \section{Future Work}
 
-The author himself have described some future works that can be carried out like optmizing the relocation set properties, analyze the
-security guanrantees of the ZIV LLC design. Apart from it, studies on the ZIV LLC with prefetchers, and other modern replacement algorithms
+The author himself have described some future works that can be carried out like optimizing the relocation set properties, analyze the
+security guarantees of the ZIV LLC design. Apart from it, studies on the ZIV LLC with prefetchers, and other modern replacement algorithms
 can be studied.
 
 \end{document}
