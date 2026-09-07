@@ -51,7 +51,7 @@ a cooperating policy at the L2. This demonstrates the cross-level interactions i
 \section{Strengths}
 
 \begin{itemize}
-  \item Low Hardware Ovehead: iTP requires only a type bit and a small frequency counter per STLB entry, while xPTP requiest a type bit per L2 block.
+  \item Low Hardware Overhead: iTP requires only a type bit and a small frequency counter per STLB entry, while xPTP request a type bit per L2 block.
   \item Adaptive behavior: xPTP is activated based on the STLB pressure rather than being permanently enabled.
   \item Performance improvement: The combined scheme achieves reported 18.9\% geomean IPC improvement for single-threaded workloads and 11.4\% for two thread workloads 
     over the LRU baseline.
@@ -66,7 +66,7 @@ less frequent.
 
 \section{Future Work}
 
-The proposed replacement policies iTP and xPTP both use LRU policies for cache content managment. But, instead of baseline LRU insertion, promotion policies for L2, we can try with
+The proposed replacement policies iTP and xPTP both use LRU policies for cache content management. But, instead of baseline LRU insertion, promotion policies for L2, we can try with
 RRIP policy, which might give better performance.
 
 \end{document}
