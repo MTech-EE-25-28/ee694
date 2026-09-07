@@ -1,0 +1,73 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Instruction-Aware Cooperative TLB and Cache Replacement Policies\\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}
+\IEEEauthorblockA{\textit{CADSL Lab, Department of EE} \\
+\textit{Indian Institutive of Technology, Bombay} \\
+25m1229@iitb.ac.in}}
+
+\maketitle
+
+\section{Introduction}
+
+Modern server applications often have very large instruction footprints, causing frequent instruction TLB (iTLB) and a shared TLB (STLB) misses. The problem is 
+particularly important because an instruction translation miss can be directly stall the processor front-end, whereas some data-translation misses can be hidden 
+by an out-of-order processor. However, conventional STLB replacement policies generally treat instruction and data translations similarly. Prioritizing instruction
+translations in the STLB can therefore improve performance, but it also increases data-translations misses and consequently the number of data page-table walks. 
+These page walks create additional pressure on the cache hierarchy, potentially increasing their latency and reducing the benefit of prioritizing instructions.
+
+\section{Proposal}
+
+The paper proposes instruction Translation Prioritization (iTP) and extended Page Table Prioritization (xPTP) as cooperative replacement policies for the STLB 
+and L2 cache, respectively. iTP makes the STLB aware of whether an entry corresponds to an instruction or data translation. It gives higher priority to instruction 
+translations and uses a small frequency counter to identify frequently reused instruction translations. Newly inserted data translations  receive low replacement 
+policy, while instruction translations can be promoted toward the MRU position as their reuse is observed. This intentionally trades some data-translation capacity 
+for instruction-translation capacity.
+
+The resulting increase in data STLB misses is addressed by xPTP at the L2 cache. xPTP identifies data page-table entries (PTEs) and protects them from replacement when 
+possible, making subsequent data page walks more likely to hit in the L2. An adaptive mechanism enable xPTP only when STLB pressure is sufficiently high. Thus, the two 
+policies work together: iTP reduces costly instruction-translation misses, while xPTP mitigates the additional cost of data page walks caused by iTP.
+
+\section{Key Takeaways}
+
+Instruction-translation misses are more critical than data-translation misses, so sacrificing some data translations can improve overall performance. Optimizing one level 
+of the memory hierarchy can create negative side effect at another level. Rather than treating this as a problem with the first optimization, the authors explicitly design 
+a cooperating policy at the L2. This demonstrates the cross-level interactions in memory-system optimization, rather than designing replacement policies independently.
+
+\section{Strengths}
+
+\begin{itemize}
+  \item Low Hardware Ovehead: iTP requires only a type bit and a small frequency counter per STLB entry, while xPTP requiest a type bit per L2 block.
+  \item Adaptive behavior: xPTP is activated based on the STLB pressure rather than being permanently enabled.
+  \item Performance improvement: The combined scheme achieves reported 18.9\% geomean IPC improvement for single-threaded workloads and 11.4\% for two thread workloads 
+    over the LRU baseline.
+  \item Preserves Unified capacity: Unlike statically splitting the STLB into instruction and data portions, a unified STLB can dynamically share its capacity while still
+    prioritizing instruction translations.
+\end{itemize}
+
+\section{Weaknesses}
+
+The effectiveness of the replacement policy decreases as more code/data is mapped using 2MB pages because there will be less STLB pressure and data translations misses become
+less frequent.
+
+\section{Future Work}
+
+The proposed replacement policies iTP and xPTP both use LRU policies for cache content managment. But, instead of baseline LRU insertion, promotion policies for L2, we can try with
+RRIP policy, which might give better performance.
+
+\end{document}
+
