@@ -1,0 +1,90 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{ICARUS: Criticality and Reuse based Instruction Caching for Datacenter Applications\\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}
+\IEEEauthorblockA{\textit{CADSL Lab, Department of EE} \\
+\textit{Indian Institutive of Technology, Bombay} \\
+25m1229@iitb.ac.in}}
+
+\maketitle
+
+\section{Introduction}
+
+Datacenter applications have large and complex instruction footprints due to interactions among application code, libraries, language runtimes, 
+operating systems, and system software. While modern decoupled front-ends and instruction prefetching can hide many L1I misses, an L2 instruction 
+miss can still cause decode starvation, eventually emptying the issue queue and stalling the processor.
+
+Prior work such as EMISSARY attempts to address this by identifying critical instruction lines, i.e., lines whose misses cause front-end stalls, and 
+preserving them in the L2. However, ICARUS observes that criticality is dynamic: only 28.32\% of critical lines consistently remain critical, while 
+71.68\% exhibit different criticality behavior across accesses. Furthermore, critical lines can have very different reuse distances, meaning that 
+protecting all critical lines equally can still result in useful critical lines being evicted.
+
+\section{Proposal}
+
+ICARUS addresses these two problems through context-based criticality detection and reuse-aware replacement.
+
+First, it introduces Branch-History-based Criticality (BHC). Instead of associating criticality only with the instruction's PC, ICARUS combines the PC 
+with recent branch history. This captures the execution context in which the instruction was reached. The paper shows that the same instruction can 
+have different reuse distances under different branch histories, leading to an L2 hit in one context and an L2 miss/decode starvation in another.
+
+Second, ICARUS introduces Reuse and Criticality Bin-based Replacement (BRC). Each L2 line is classified according to two properties: whether it is critical 
+and whether it has already been reused. This creates four categories: critical/reused, critical/not-reused, non-critical/reused, and non-critical/not-reused.
+The replacement policy gives different protection levels to these categories, allowing critical lines with longer reuse behavior to remain in the cache longer.
+
+Together, BHC and BRC form ICARUS. Across 12 datacenter workloads, ICARUS achieves an average 5.6\% speedup over TPLRU, compared with 2.2\% for EMISSARY, with 
+a maximum improvement of 51\%.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+  \item Instruction cache replacement should not optimize simply for instruction hit rate. The more important objective is to preserve instruction lines whose 
+    misses actually affect processor progress.
+  \item Criticality is context-dependent. The same PC can behave differently depending on the control-flow path that led to it. Branch history provides useful 
+    context for distinguishing these cases.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+  \item Uses execution context rather than treating an instruction line identically across all executions.
+  \item Avoids protecting all instruction lines equally, which would unnecessarily sacrifice useful L2 capacity from data and other instruction lines.
+  \item The evaluation shows consistent benefits across different cache sizes, branch predictor/BTB configurations, and cache hierarchies. ICARUS also works well 
+    with instruction and data prefetching.
+\end{itemize}
+
+\section{Weaknesses}
+
+\begin{itemize}
+  \item The BRC watermarks are selected empirically from the evaluated workloads. The authors report that the values 2, 4, 6, and 4 perform best for their 12 
+    applications, but this raises questions about how well these choices generalize to substantially different workloads.
+  \item Branch history is useful but not necessarily a complete representation of execution context. Other factors affecting instruction reuse or criticality 
+    may not be captured by the selected branch history.
+  \item The paper shows that criticality is dynamic, but the extent to which the chosen branch-history length and hashing scheme remain effective across 
+    substantially different applications is still an open question.
+\end{itemize}
+
+\section{Future Work}
+
+\begin{itemize}
+  \item Adaptive reuse classification: instead of the fixed short/mid/long behavior used to motivate the policy, investigate mechanisms that dynamically 
+    learn workload-specific reuse behavior.
+  \item Adaptive watermarks: dynamically adjust the amount of cache space allocated to the four criticality/reuse categories instead of relying on 
+    empirically selected values.
+\end{itemize}
+
+\end{document}
+
