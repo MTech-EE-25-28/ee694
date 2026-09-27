@@ -4,6 +4,10 @@
 *fdb_latexmk
 *.fls
 *.DS_Store
+writeup/**/*.bib
+*.bbl
+*.blg
+*.lof
+*.out
 papers
-template
 
