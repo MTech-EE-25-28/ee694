@@ -1,0 +1,94 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Reducing Load Latency with Cache Level Prediction\\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}
+\IEEEauthorblockA{\textit{CADSL Lab, Department of EE} \\
+\textit{Indian Institutive of Technology, Bombay} \\
+25m1229@iitb.ac.in}}
+
+\maketitle
+
+\section{Introduction}
+
+Modern processors use deep cache hierarchies, but sequentially checking L1 $\rightarrow$ L2 $\rightarrow$ L3 $\rightarrow$ DRAM can add significant latency 
+when intermediate cache levels provide little filtering. Prefetchers reduce some of this latency, but many accesses remain uncovered. The paper proposes 
+Cache Level Prediction \cite{LP}, which predicts where a requested block resides and allows the processor to bypass unnecessary cache-level lookups.
+
+\begin{enumerate}
+  \item Proposes a low-cost Level Predictor using a Location Map (LocMap) and Popular Level Detector (PLD).
+  \item Introduces mechanisms to detect and recover from incorrect level predictions using existing cache-coherence directory and MSHR structures.
+  \item Achieves 6.1\% average speedup over a strong baseline and approximately 20\% reduction in memory-access latency.
+\end{enumerate}
+
+\section{Proposal}
+
+The key idea is to predict the location of a cache block rather than always searching the hierarchy sequentially. L1 remains unchanged, but after an L1
+miss, the Level Predictor predicts whether the block is in L2, L3/LLC, or main memory. The predictor can either select one level or issue parallel accesses 
+to multiple levels when confidence is low.
+
+The main component is the LocMap, which maintains 2 bits of location information for every physical cache block. Instead of storing the entire map on-
+chip, it is kept in reserved memory and accessed through a small 2 KB, 2-way metadata cache. The LocMap is intentionally allowed to become stale because 
+perfect tracking would require additional traffic and energy.
+
+When the metadata cache misses, the Popular Level Detector (PLD) uses three counters corresponding to L2, L3, and memory to predict the most frequently 
+accessed levels. Depending on counter confidence, the predictor can make single-level or multi-level predictions.
+
+Incorrect predictions are handled using the coherence directory. If a request bypasses L2 but the directory indicates that a newer copy exists in a 
+private cache, the request is redirected to the correct level. MSHR entries are allocated even for bypassed levels so that responses can correctly 
+propagate back through the hierarchy.
+
+\section{Key Takeaways}
+
+\begin{enumerate}
+  \item Cache hierarchy performance depends not only on cache hit rate, but also on whether sequential lookups are actually useful.
+  \item Explicit location tracking can be more robust than conventional history-based hit/miss predictors when aggressive prefetchers continuously 
+    move blocks between cache levels.
+  \item L2 bypassing alone can provide significant benefits, because even relatively low-latency intermediate cache lookups 
+    accumulate across many memory accesses.
+\end{enumerate}
+
+\section{Strengths}
+
+\begin{enumerate}
+  \item High performance: 10.3\% speedup over the prior-style baseline and 6.1\% over the stronger baseline.
+  \item Reduced latency: average memory-access latency decreases by approximately 20\%.
+  \item Energy efficient: the paper reports an average cache-hierarchy energy saving of about 16\%.
+  \item Low hardware overhead: only a 2 KB metadata cache and three counters are required per core.
+\end{enumerate}
+
+\section{Weaknesses}
+
+\begin{enumerate}
+  \item LocMap staleness: the map does not track every eviction, prefetch movement, or coherence event, which can cause mispredictions.
+  \item Prefetcher interaction: aggressive prefetching can move blocks frequently and reduce prediction accuracy.
+  \item Multi-core complexity: contention and coherence activity reduce prediction accuracy because a single LocMap entry may not capture copies in multiple private caches.
+  \item Parallel predictions consume additional resources causing cache-port and access overhead.
+\end{enumerate}
+
+\section{Extension}
+
+Possible extensions include developing more accurate prefetch-aware location predictors, improving LocMap updates without significantly increasing 
+metadata traffic, and designing better confidence mechanisms for deciding when to perform single-level versus multi-level lookups. The approach 
+could also be extended to more complex cache hierarchies and systems using snoop filters rather than full directories.
+
+Another extension is to combine cache-level prediction with replacement and prefetch decisions: replacement policies could provide 
+information about impending evictions, while prefetchers could directly communicate the expected destination of prefetched blocks. This could reduce 
+LocMap staleness and potentially improve prediction accuracy without substantially increasing hardware cost.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
