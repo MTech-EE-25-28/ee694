@@ -1,0 +1,132 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{filecontents*}{references.bib}
+@inproceedings{xor,
+author = {Pan and Zhewen and San Miguel and Joshua},
+title = {The XOR Cache: A Catalyst for Compression},
+year = {2025},
+isbn = {9798400712616},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3695053.3730995},
+doi = {10.1145/3695053.3730995},
+booktitle = {Proceedings of the 52nd Annual International Symposium on Computer Architecture},
+pages = {180–193},
+numpages = {14},
+keywords = {Cache hierarchy, Cache compression, Low-power architecture},
+series = {ISCA '25}}
+\end{filecontents*}
+
+\begin{document}
+
+\title{The XOR Cache: A catalyst for compression \\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}25m1229@iitb.ac.in\\
+  \textit{CADSL Lab, Department of EE}, \\
+  \textit{Indian Institutive of Technology, Bombay} \\
+}
+
+\maketitle
+
+\section{Introduction}
+
+Modern processors devote a large amount of chip area and power to the last-level
+cache (LLC). Conventional cache compression mainly exploits redundancy within
+individual cache lines, but inclusive cache hierarchies also create redundancy
+across cache levels. The XOR Cache exploits this overlooked redundancy to
+compress multiple cache lines together.
+
+\begin{itemize}
+    \item The paper identifies data duplication between private caches and the
+    inclusive LLC as an additional source of compression opportunity.
+    \item XOR Cache \cite{xor} stores the bitwise XOR of two cache lines in a single LLC
+    entry, providing a form of \textbf{inter-line compression}.
+    \item When one of the original lines is available in a private cache, the
+    other line can be reconstructed using the stored XOR value.
+    \item XORing similar lines also reduces the entropy of the resulting data,
+    making it more amenable to conventional \textbf{intra-line compression}.
+\end{itemize}
+
+\section{Proposal}
+
+The XOR Cache modifies the conventional LLC so that two cache lines can share
+one LLC slot. Suppose lines $A$ and $B$ are related through the cache hierarchy.
+Instead of storing both lines independently, the LLC stores $A \oplus B$. If
+$A$ is available in a private cache, $B$ can be recovered as
+$B = A \oplus (A \oplus B)$. This effectively doubles the number of logical
+lines that can be represented by an LLC entry.
+
+The key challenge is selecting suitable line pairs. XOR Cache uses value
+similarity to identify lines whose XOR is likely to have low entropy, allowing
+the XOR result to be compressed further using existing cache-compression
+schemes. The design also requires modifications to the cache coherence
+protocol so that the required partner line can be obtained and used to
+reconstruct an XOR-compressed line.
+
+Thus, XOR Cache combines two forms of compression: \textbf{inter-line
+compression} from storing two lines as one XOR value, and \textbf{intra-line
+compression} by making the resulting XOR value itself easier to compress.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+    \item Cache compression opportunities can exist \textbf{across cache
+    levels}, not only within an individual cache line.
+    \item Data duplication caused by inclusion, which is normally considered
+    wasted cache capacity, can instead be exploited as a compression resource.
+    \item Cache compression can be viewed as a problem of finding
+    relationships between cache lines rather than independently compressing
+    every line.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+    \item Exploits redundancy that conventional intra-line compression schemes
+    cannot observe because the redundancy exists between different cache levels.
+    \item Provides approximately a 2$\times$ logical capacity improvement through
+    inter-line compression when suitable line pairs can be formed.
+    \item XORing similar lines can improve the compression ratio of existing
+    intra-line compression mechanisms.
+    \item The technique reduces both LLC area and power while maintaining
+    relatively small performance overhead.
+    \item Evaluation reports about 1.93$\times$ LLC area reduction and
+    1.92$\times$ power reduction, with an average performance overhead of
+    approximately 2.06\% compared with a larger uncompressed cache.
+\end{itemize}
+
+\section{Weakness}
+
+\begin{itemize}
+    \item XOR Cache introduces additional complexity into the LLC coherence
+    protocol because reconstructing a line may require obtaining its partner
+    line from a private cache.
+    \item XOR-based reconstruction can introduce additional latency compared
+    with a conventional LLC hit, which may affect latency-sensitive workloads.
+    \item The design is particularly motivated by inclusive cache hierarchies, but 
+    practical systems are mostly Non-inclusive Non-exclusive architectures.
+    \item The design only makes 2:1 compression which is an underutilization of 
+    a huge cache line.
+\end{itemize}
+
+\section{Future Work}
+
+One of the future direction is to exploit the under utilized compressed cache lines
+to accommodate more dense compressions. Also, we can explore alternate reversible 
+functions that reduce the transistor counts.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
