@@ -1,0 +1,122 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{filecontents*}{references.bib}
+@INPROCEEDINGS{Emissary,
+  author={Nayana Prasad Nagendra and Bhargav Reddy Godala and Ishita Chaturvedi and Atmn Patel and Svilen Kanev and Tipp Moseley and Jared Stark and Gilles A. Pokam and Simone Campanoni and David I. August},
+  booktitle={2023 Proceedings of the 50th Annual International Symposium of Computer Architecture},
+  title={{EMISSARY: Enhanced Miss Awareness Replacement Policy for L2 Instruction Caching}}, 
+  year={2023},
+  volume={},
+  number={},
+  pages={},
+  keywords={Cache Microarchitecture, Cache Replacement Policy, Cost-Aware Replacement Policy, Instruction Caching},
+  doi={https://dl.acm.org/doi/10.1145/3579371.3589097}}
+\end{filecontents*}
+
+\begin{document}
+
+\title{EMISSARY: Enhanced Miss Awareness Replacement Policy for L2 Instruction Caching \\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}25m1229@iitb.ac.in\\
+\textit{Indian Institutive of Technology, Bombay} \\
+}
+
+\maketitle
+\section{Introduction}
+
+Modern processors can tolerate many L1 instruction-cache misses because of large
+instruction windows and aggressive front-end mechanisms. Therefore, treating all
+L1I misses equally during L2 replacement can waste valuable L2 capacity on
+instructions that have little effect on overall performance.
+
+\begin{itemize}
+    \item The paper identifies \textbf{decode starvation} as a better indicator of
+    whether an instruction-cache miss is performance-critical than reuse frequency
+    or conventional cache-miss metrics.
+    \item It observes that a small fraction of instruction lines can be responsible
+    for a disproportionately large fraction of front-end starvation cycles.
+    \item EMISSARY \cite{Emissary} proposes a hardware-efficient L2 replacement mechanism that
+    identifies instruction lines whose eviction can cause decode starvation and
+    protects them from replacement.
+\end{itemize}
+
+\section{Proposal}
+
+EMISSARY monitors L1 instruction-cache misses and determines whether a miss causes
+decode starvation. A miss is considered critical when the front end cannot
+continue supplying instructions to the back end. EMISSARY strengthens the
+replacement priority of such lines and propagates this priority from the L1
+instruction cache to the shared L2 cache.
+
+Each L2 line is assigned either high priority (HP) or low priority (LP). The
+replacement policy maintains these classes separately, allowing critical
+instruction lines to remain in the cache longer while less important lines are
+preferentially evicted. A per-set limit on the number of HP lines prevents
+critical lines from occupying the entire set and protects cache capacity for
+other useful data.
+
+The mechanism is lightweight, requiring only a small amount of additional state
+per cache line. Priorities are also periodically reset so that lines that were
+previously critical do not remain protected indefinitely.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+    \item Cache replacement should consider \textbf{performance impact}, not just
+    reuse frequency or the number of future references to a cache line.
+    \item An L1I miss does not necessarily imply a significant performance loss;
+    the processor may be able to tolerate the miss without starving the front end.
+    \item Decode starvation provides a useful signal for identifying instruction
+    lines whose eviction is actually harmful to processor performance.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+    \item Hardware overhead is small, making the mechanism more practical than
+    sophisticated history-based prediction schemes.
+    \item Does not require a large amount of per-line history or a complex
+    prediction model.
+    \item The persistent HP/LP classification allows the information obtained at
+    the L1I cache to influence replacement decisions in the L2 cache.
+    \item The evaluation demonstrates good performance improvements, with
+    about 3.24\% geomean speedup and improvements of up to 23.7\% for individual
+    workloads.
+\end{itemize}
+
+\section{Weakness}
+
+\begin{itemize}
+    \item Decode starvation is dependent on the particular front-end architecture,
+    so the effectiveness of the signal may vary across different processor designs.
+    \item A line's importance can change over time, making the choice of priority
+    reset interval important.
+    \item The per-set limit on high-priority lines introduces another parameter
+    that may need to be tuned for different cache organizations.
+    \item The paper focuses mainly on performance benefits; the impact of the
+    mechanism under substantially different core, cache, and workload
+    configurations remains an interesting question.
+\end{itemize}
+
+\section{Future Work}
+
+The same idea could also be explored for data-cache replacement by identifying stalls caused by specific classes of data
+misses. More broadly, EMISSARY suggests combining cache replacement with processor-level performance signals, enabling 
+future replacement policies to protect cache lines according to their actual contribution to application
+performance rather than relying only on access patterns.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
