@@ -1,0 +1,173 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{filecontents*}{references.bib}
+@INPROCEEDINGS{10946723,
+  author={Vavouliotis, Georgios and Torrents, Marti and Grot, Boris and Kalaitzidis, Kleovoulos and Peled, Leeor and Casas, Marc},
+  booktitle={2025 IEEE International Symposium on High Performance Computer Architecture (HPCA)}, 
+  title={To Cross, or Not to Cross Pages for Prefetching?}, 
+  year={2025},
+  volume={},
+  number={},
+  pages={188-203},
+  keywords={Filters;Accuracy;Microarchitecture;Prefetching;Prototypes;Computer architecture;cache hierarchy;prefetching;address translation;prediction;hardware;microarchitecture},
+  doi={10.1109/HPCA61900.2025.00025}}
+\end{filecontents*}
+
+\begin{document}
+
+\title{To Cross, or Not to Cross Pages for Prefetching?}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}
+\IEEEauthorblockA{Indian Institute of Technology Bombay\\
+Email: 25m1229@iitb.ac.in}
+}
+
+\maketitle
+
+\section{Introduction}
+
+Hardware prefetching can hide memory latency, but a prefetch that crosses a
+virtual page boundary may require a translation that is not present in the
+TLB. Initiating a speculative page walk can bring a useful translation into
+the TLB and make a later data access faster. If the predicted access is
+useless, however, the walk and cache request consume resources and can pollute
+the TLB and cache hierarchy. The decision is particularly relevant to L1D
+prefetchers, which operate on virtual addresses and have access to the
+translation subsystem.
+
+Prior academic L1D prefetchers commonly discard requests that cross pages. The
+paper's central observation is that the benefit depends on the workload and
+execution phase: always permitting crossings helps some cases and hurts
+others, and the evaluated state-of-the-art prefetchers issue many useless
+page-cross requests. The paper contributes:
+\begin{itemize}
+    \item A characterization of page-cross prefetching using Berti, IPCP,
+    and BOP across 396 workloads, including 218 workloads used during design
+    and 178 held out from that process.
+    \item MOKA, a framework combining program-feature predictors,
+    system-state predictors, and runtime threshold adaptation to filter
+    page-cross requests.
+    \item DRIPPER, a MOKA-based filter for the three prefetchers. For Berti,
+    it improves geomean performance over always-discarding crossings by
+    1.7\% on seen workloads and 1.2\% on unseen workloads; the gains over
+    always permitting crossings are 2.5\% and 2.1\%, respectively. The
+    reported storage overhead is 1.44 KB per core. \cite{10946723}
+\end{itemize}
+
+\section{Proposal}
+
+MOKA puts a Page-Cross Filter between an L1D prefetcher and the translation
+and cache hierarchy. In-page requests pass through unchanged; for a
+page-cross request, the filter combines hashed perceptron weights associated
+with program features (such as the prefetching PC, virtual address, or
+prefetcher delta) with weights for selected system features (such as sTLB
+miss rate or MPKI). The sum is compared with an activation threshold to
+permit or discard the request. DRIPPER uses one program feature and two
+system features: Berti uses delta, while BOP and IPCP use PC XOR delta; all
+three use sTLB MPKI and sTLB miss rate.
+
+The filter learns from outcomes using two update buffers. A virtual update
+buffer records discarded requests that later appear to have been useful when
+a demand access misses, providing positive training for false negatives. A
+physical update buffer tracks issued page-cross prefetched blocks; a page
+cross bit on each L1D block identifies their origin. A demand hit on such a
+block trains the predictors positively, while eviction without a demand hit
+trains them negatively. An epoch-based controller also adjusts the activation
+threshold using statistics including prefetch usefulness, IPC, LLC pressure,
+ROB pressure, and L1I MPKI. It becomes more conservative under harmful or
+resource-intensive conditions and can disable page-crossing under very high
+LLC pressure. \cite{10946723}
+
+\section{Key Takeaways}
+
+\begin{itemize}
+    \item Filtering only on the prefetcher's confidence or program context
+    can miss important system conditions. DRIPPER combines program behavior
+    with TLB-state information to distinguish when the same pattern is worth
+    following.
+    \item Training must account for both useful requests that were issued and
+    useful requests that were incorrectly suppressed. DRIPPER's separate
+    update buffers provide feedback for both outcomes.
+    \item In the evaluated configurations, DRIPPER largely preserves the
+    miss coverage of unrestricted crossing while reducing useless
+    page-cross prefetches and improving prefetch accuracy.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+    \item The design addresses both prediction and feedback. Its feature
+    framework is reusable across prefetchers, while the DRIPPER prototypes
+    show concrete configurations and modest reported storage overhead
+    (1.44 KB per core).
+    \item The evaluation covers three L1D prefetchers, multiple benchmark
+    families, unseen workloads, multi-core mixes, large pages, and
+    configurations with L2 prefetchers. It also reports that DRIPPER retains
+    coverage close to unrestricted crossing while improving accuracy.
+\end{itemize}
+
+\section{Questions}
+
+\begin{itemize}
+    \item What are the concrete values and calibration procedures for the
+    activation thresholds, system-feature thresholds, accuracy cutoffs, and
+    epoch length?
+    \item How are update-buffer capacity limits, entry replacement, and
+    multiple outstanding requests to the same block handled? How sensitive
+    are prediction quality and training to buffer pressure?
+    \item How do the predictor tables and epoch statistics behave when
+    multiple threads or address spaces share a core, or when a process is
+    migrated between cores? What context tagging or state isolation is
+    required?
+\end{itemize}
+
+\section{Weaknesses}
+
+\subsection{Idea}
+DRIPPER predicts whether a page-cross prefetch will be useful using past
+outcomes, but usefulness is an imperfect proxy for net performance benefit.
+A prefetch can be used and still arrive too early, displace a more valuable
+line, or consume translation and memory bandwidth that delays demand traffic.
+The design's feedback and adaptive heuristics mitigate this risk, but a
+single block-level useful/useless label cannot directly attribute all such
+system-wide costs. In addition, adaptation can lag when behavior changes
+quickly within an epoch.
+
+\subsection{Methodology}
+Feature selection and combination are explicitly
+performed on 218 seen workloads, the separate 178-workload evaluation is a
+good check against overfitting, although it does not replace evaluation on
+independent hardware or a broader range of systems. 
+
+\subsection{Unanswered Questions}
+The paper does not fully quantify the sensitivity of DRIPPER to the
+thresholds, epoch duration, and update-buffer sizes, nor does it present a
+hardware timing or energy analysis. It also leaves the behavior under
+multi-program sharing, context switches, and changing virtual-address-space
+ownership as implementation questions.
+
+\section{Extension}
+
+\begin{itemize}
+    \item Study multi-program workloads with per-process or per-address-space
+    predictor state, and explicitly evaluate context switches, core
+    migration, and predictor sharing.
+    \item Explore coordination with operating-system page placement and
+    page-size decisions, while retaining filtering for 4 KB boundary
+    crossings even when 2 MB pages are available.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
