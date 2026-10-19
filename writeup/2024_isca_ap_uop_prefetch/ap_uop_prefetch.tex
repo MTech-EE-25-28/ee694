@@ -1,0 +1,139 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{filecontents*}{references.bib}
+@inproceedings{ap_uop,
+author = {Singh, Sawan and Perais, Arthur and Jimborean, Alexandra and Ros, Alberto},
+title = {Alternate Path $\mu$-op Cache Prefetching},
+year = {2025},
+isbn = {9798350326581},
+publisher = {IEEE Press},
+url = {https://doi.org/10.1109/ISCA59077.2024.00092},
+doi = {10.1109/ISCA59077.2024.00092},
+booktitle = {Proceedings of the 51st Annual International Symposium on Computer Architecture},
+pages = {1230–1245},
+numpages = {16},
+location = {Buenos Aires, Argentina},
+series = {ISCA '24}}
+\end{filecontents*}
+
+\begin{document}
+
+\title{Alternate Path $\mu$-op Cache Prefetching \\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}25m1229@iitb.ac.in\\
+\textit{Indian Institutive of Technology, Bombay} \\
+}
+
+\maketitle
+
+\section{Introduction}
+
+Modern processors use $\mu$-op caches to bypass instruction decoding and improve frontend throughput.
+However, their limited capacity makes them less effective for datacenter workloads with large code
+footprints. Conventional instruction prefetchers fetch predicted-path instructions but cannot
+anticipate the correct path after a branch misprediction. Consequently, pipeline refills may stall
+while instructions are fetched and decoded. The paper proposes UCP, which selectively prefetches
+alternate-path $\mu$-ops to accelerate pipeline refills without substantially increasing cache capacity.
+
+The main contributions are:
+\begin{itemize}
+    \item Demonstrates that maximizing $\mu$-op cache hit rate or increasing capacity does not
+    necessarily improve performance, prioritizing pipeline refills is much more effective.
+    \item Proposes selective alternate-path $\mu$-op prefetching \cite{ap_uop}, achieving
+    approximately 2\% average speedup (up to 12\%) with 8.95--12.95\,KB of additional hardware.
+\end{itemize}
+
+\section{Proposal}
+
+UCP identifies hard-to-predict (H2P) conditional branches using branch-predictor confidence
+information. When such a branch is fetched, a separate alternate-path frontend generates addresses
+using dedicated branch-prediction structures, including an alternate direction predictor, BTB,
+indirect-target predictor, and return-address stack. The resulting instructions are fetched, decoded
+using dedicated alternate-path decoders, and inserted into the $\mu$-op cache without entering the
+backend execution pipeline.
+
+Prefetching is terminated when the alternate path is unlikely to remain useful, limiting cache
+pollution. If the branch is mispredicted, the correct path can benefit from prefetched $\mu$-ops,
+reducing refill latency. If the prediction is correct, the prefetched $\mu$-ops may still benefit
+future executions. Dedicated queues and frontend structures isolate alternate-path processing from
+the main predicted path.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+    \item Prefetching should target performance-critical events rather than simply maximize cache
+    hit rate.
+    \item Prefetched $\mu$-ops do not require speculative execution or backend resources.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+    \item Targets pipeline refill latency, where frontend stalls directly impact performance.
+    \item Selective insertion reduces pollution compared with indiscriminate $\mu$-op prefetching.
+    \item Reports better performance than larger $\mu$-op caches and standalone instruction
+    prefetching, with modest storage overhead.
+\end{itemize}
+
+\section{Questions}
+
+\begin{itemize}
+    \item How are alternate-path $\mu$-op cache entries indexed and tagged, especially when one
+    instruction decodes into multiple $\mu$-ops?
+    \item How are alternate-path addresses and indirect targets generated when the required
+    prediction structures miss?
+    \item What precise condition determines when alternate-path prefetching stops?
+    \item How are conflicts between alternate-path fills and demand fills prioritized?
+\end{itemize}
+
+\section{Weaknesses}
+
+\textbf{A. Idea}
+
+\begin{itemize}
+    \item Alternate-path prefetches may be wasted when branches are correctly predicted or when
+    the prefetched path is not revisited.
+    \item Additional decoders and prediction structures increase hardware complexity, power
+    consumption, and verification effort.
+    \item Selective prefetching can still evict useful $\mu$-ops, particularly under high
+    code-footprint pressure.
+\end{itemize}
+
+\textbf{B. Methodology}
+
+\begin{itemize}
+    \item Modeling one $\mu$-op per instruction oversimplifies variable-length and multi-$\mu$-op
+    decoding, limiting conclusions about realistic $\mu$-op cache indexing, capacity, and fill
+    behavior.
+\end{itemize}
+
+\textbf{C. Unanswered Questions}
+
+\begin{itemize}
+    \item The exact $\mu$-op cache indexing, tagging, and multi-$\mu$-op entry mechanisms are not
+    sufficiently specified for direct implementation.
+    \item The sensitivity to alternate-path prediction accuracy, prefetch depth, and different
+    cache organizations remains unclear.
+\end{itemize}
+
+\section{Extension}
+
+A pollution-aware insertion policy could prioritize demand-fetched $\mu$-ops over speculative
+alternate-path entries. Further evaluation should model realistic multi-$\mu$-op decoding, vary
+$\mu$-op cache configurations, and measure energy, area, and performance across different workloads.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
