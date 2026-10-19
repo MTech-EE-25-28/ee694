@@ -1,0 +1,136 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{filecontents*}{references.bib}
+@INPROCEEDINGS {eff_uop,
+author = { Zhu, Kan and Zhao, Yilong and Gao, Yufei and Braun, Peter and Khan, Tanvir Ahmed and Litz, Heiner and Kasikci, Baris and Deng, Shuwen },
+booktitle = { 2025 IEEE International Symposium on High Performance Computer Architecture (HPCA) },
+title = {{ From Optimal to Practical: Efficient Micro-op Cache Replacement Policies for Data Center Applications }},
+year = {2025},
+volume = {},
+ISSN = {},
+pages = {716-731},
+keywords = {Data centers;Costs;Program processors;MIMICs;Detectors;Energy efficiency;Robustness;Hardware;Logic;Transient analysis},
+doi = {10.1109/HPCA61900.2025.00060},
+url = {https://doi.ieeecomputersociety.org/10.1109/HPCA61900.2025.00060},
+publisher = {IEEE Computer Society},
+address = {Los Alamitos, CA, USA},
+month =mar}
+\end{filecontents*}
+
+\begin{document}
+
+\title{From Optimal to Practical: Efficient Micro-op Cache Replacement Policies for Data Center Applications \\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}25m1229@iitb.ac.in\\
+\textit{Indian Institutive of Technology, Bombay} \\
+}
+
+\maketitle
+
+\section{Introduction}
+
+Modern processors use $\mu$-op caches to reduce instruction-decoding energy and improve frontend
+throughput. However, datacenter workloads experience frequent $\mu$-op cache misses due to large
+code footprints and ineffective replacement policies. Conventional policies, including LRU and
+Belady's optimal replacement, fail to capture important $\mu$-op cache characteristics, such as
+variable miss costs, partially used prediction windows (PWs), and asynchronous lookups and insertions.
+The paper proposes FLACK, a near-optimal offline policy, and FURBYS, a practical profile-guided
+online policy \cite{eff_uop}.
+
+The main contributions are:
+\begin{itemize}
+    \item Introduces FLACK, which accounts for $\mu$-op-specific properties and reduces misses by
+    30.21\% on average over LRU, outperforming Belady's algorithm.
+    \item Proposes FURBYS, a practical online policy achieving 14.34\% average miss reduction and
+    3.10\% performance-per-watt improvement over LRU.
+\end{itemize}
+
+\section{Proposal}
+
+FLACK establishes a near-optimal replacement baseline by accounting for three characteristics of
+$\mu$-op caches: disproportionate miss costs, partial PW hits, and asynchronous lookups and insertions.
+It considers both the number of $\mu$-ops and the storage entries occupied by a PW. It also selectively
+bypasses insertions when cache space is constrained and uses lazy eviction to preserve existing entries
+until pending insertions complete.
+
+FURBYS translates these insights into a practical, profile-guided policy. It groups PWs according to
+their profiled hit rates and embeds group information into executable instructions. At runtime, the
+hardware uses this information to guide insertion and replacement decisions, bypassing low-value PWs
+while using SRRIP as a fallback when repeated evictions indicate that normally useful PWs may be
+temporarily inactive.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+    \item Conventional cache replacement policies may be suboptimal when entries have variable sizes
+    and misses have unequal costs.
+    \item Replacement should consider the value of an entire PW, not merely its recency or frequency.
+    \item Offline near-optimal policies can reveal useful design principles for practical online policies.
+    \item Profile-guided replacement can improve cache efficiency without requiring a substantially
+    larger $\mu$-op cache.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+    \item FLACK establishes a stronger baseline than conventional optimal replacement by modeling
+    $\mu$-op cache-specific behavior.
+    \item FURBYS translates offline insights into a practical hardware policy using compact metadata
+    and profile-guided hints.
+    \item Reports improvements in miss rate and performance per watt without increasing cache capacity.
+\end{itemize}
+
+\section{Questions}
+
+\begin{itemize}
+    \item How frequently must profiling be repeated when application behavior or inputs change?
+    \item How does FURBYS handle conflicting profile information across different execution phases?
+    \item What is the sensitivity to PW grouping thresholds and the number of metadata bits?
+\end{itemize}
+
+\section{Weaknesses}
+
+\textbf{A. Idea}
+
+\begin{itemize}
+    \item The policy may react slowly to phase changes because static profile information does not
+    necessarily reflect current runtime behavior.
+\end{itemize}
+
+\textbf{B. Methodology}
+
+\begin{itemize}
+    \item Evaluation uses Scarab configured to resemble AMD Zen 3 and 11 open-source datacenter
+    applications. Results may not generalize to all commercial frontend designs and workloads.
+    \item The benefits depend on workload characteristics and the representativeness of training
+    traces, despite the paper's profile-robustness and sensitivity analyses.
+\end{itemize}
+
+\textbf{C. Unanswered Questions}
+
+\begin{itemize}
+    \item The robustness of FURBYS under substantial runtime phase changes and previously unseen
+    application inputs remains a deployment concern.
+\end{itemize}
+
+\section{Extension}
+
+FURBYS could be extended with lightweight runtime feedback to detect phase changes and adjust
+profile-guided decisions dynamically. A hybrid policy could combine static profile information with
+runtime reuse statistics, falling back to SRRIP when the profile becomes unreliable.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
