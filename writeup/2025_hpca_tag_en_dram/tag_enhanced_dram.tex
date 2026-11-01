@@ -1,0 +1,126 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{filecontents*}{references.bib}
+@INPROCEEDINGS{tdram,
+  author={Babaie, Maryam and Akram, Ayaz and Elsasser, Wendy and Haukness, Brent and Miller, Michael R. and Song, Taeksang and Vogelsang, Thomas and Woo, Steven C. and Lowe-Power, Jason},
+  booktitle={2025 IEEE International Symposium on High Performance Computer Architecture (HPCA)}, 
+  title={Efficient Caching with A Tag-enhanced DRAM}, 
+  year={2025},
+  volume={},
+  number={},
+  pages={745-760},
+  keywords={Energy consumption;Microarchitecture;Memory management;Energy conservation;Random access memory;Interference;Metadata;Energy efficiency;Low latency communication;System analysis and design;dram;dram cache;hbm;heterogeneous memories},
+  doi={10.1109/HPCA61900.2025.00062}}
+\end{filecontents*}
+
+\begin{document}
+
+\title{Efficient Caching with A Tag-enhanced DRAM \\}
+
+\author{\IEEEauthorblockN{Hari Vikinesh}25m1229@iitb.ac.in\\
+\textit{Indian Institutive of Technology, Bombay} \\
+}
+
+\maketitle
+
+\section{Introduction}
+
+DRAM caches, particularly those built using high-bandwidth memory (HBM), provide large cache
+capacities but suffer from high miss penalties, unnecessary data transfers, and contention between
+cache misses and demand requests. Conventional designs store tags alongside data, requiring DRAM
+accesses to determine cache status. This increases latency and wastes bandwidth, especially for misses
+and write operations. The paper proposes TDRAM (Tag-enhanced DRAM), which stores tags in
+dedicated, low-latency DRAM mats to accelerate tag checks and reduce unnecessary data movement
+\cite{tdram}.
+
+The main contributions are:
+\begin{itemize}
+    \item Introduces an HBM-based DRAM cache architecture with dedicated tag storage and
+    in-DRAM tag comparison, enabling conditional data transfers.
+    \item Proposes opportunistic early tag probing and a flush buffer to reduce miss latency,
+    unnecessary data movement, and write-related bus turnaround delays.
+\end{itemize}
+
+\section{Proposal}
+
+TDRAM enhances conventional DRAM by placing tags and metadata in dedicated, smaller mats on the
+same die as the data mats. Since these tag mats have shorter wordlines and bitlines, they provide
+faster access than conventional data mats. Tag and data accesses can proceed in parallel, and tag
+comparison occurs inside the DRAM. Data is transferred to the memory controller only when required,
+avoiding unnecessary data movement on cache misses and write hits.
+
+TDRAM further introduces opportunistic early tag probing, which uses otherwise available command
+and hit-miss bus bandwidth to determine cache status before the corresponding data access completes.
+This allows operations such as main-memory requests on cache misses to begin earlier. A flush buffer
+temporarily holds dirty data displaced by write misses, allowing write operations to proceed without
+immediate data transfer to the controller and avoiding costly data-bus turnaround delays.
+
+\section{Key Takeaways}
+
+\begin{itemize}
+    \item DRAM cache performance depends on tag-management latency and data movement, not just
+    cache capacity and bandwidth.
+    \item Separating tags from data within DRAM enables faster tag checks without requiring a
+    large SRAM tag array on the processor die.
+    \item Early tag probing overlaps tag checks with other memory-system activity, reducing queueing
+    delays and enabling earlier miss handling.
+\end{itemize}
+
+\section{Strengths}
+
+\begin{itemize}
+    \item Combines faster tag access, conditional data transfers, and early tag probing to improve
+    both hit and miss handling.
+    \item The flush buffer reduces write-related bus turnaround overhead and avoids immediate
+    transfer of displaced dirty data.
+    \item The evaluation reports 1.23$\times$ speedup, 2.65$\times$ faster tag checks, and at least
+    21\% lower energy consumption compared with evaluated commercial and research designs.
+\end{itemize}
+
+\section{Questions}
+
+\begin{itemize}
+    \item How often can early tag probing use available bus slots, and how does its benefit change
+    under high memory traffic?
+\end{itemize}
+
+\section{Weaknesses}
+
+\textbf{A. Idea}
+
+\begin{itemize}
+    \item Early tag probing depends on available command and hit-miss bus bandwidth; its benefits
+    may diminish under sustained contention.
+    \item The flush buffer introduces additional buffering requirements and may become a bottleneck
+    under workloads with frequent dirty-line conflicts.
+\end{itemize}
+
+\textbf{B. Unanswered Questions}
+
+\begin{itemize}
+    \item The impact of sustained flush-buffer pressure and frequent dirty-line conflicts on worst-case
+    latency is not fully established.
+    \item The extent to which early tag probing remains beneficial under different channel loads and
+    realistic HBM timing variations requires further investigation.
+\end{itemize}
+
+\section{Extension}
+
+We can combine the idea of identifying critical line identification to do early tag probling which should 
+improve performance.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
