@@ -18,6 +18,9 @@
 \usepackage{color}
 \usepackage{textcomp}
 \usepackage{acronym}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
 \usepackage[top=0.5in, bottom=1in, left=1in, right=1in]{geometry}
 \usepackage{xcolor}
 \definecolor{dark-red}{rgb}{0.4,0.15,0.15}
@@ -27,6 +30,7 @@
 \newcommand{\BigO}[1]{\ensuremath{\operatorname{O}\bigl(#1\bigr)}}
 \parindent 8pt
 \begin{document}
+  \pagenumbering{Alph}
   \thispagestyle{empty}
   \vspace*{1cm}
   {\centering     
@@ -36,6 +40,7 @@
   %\vspace{.5cm}
   %\rm
   \textbf{\large M.Tech Seminar Report}\\
+  \large EE 694\\
   \vspace{1cm}
   {Submitted in partial fulfillment of the requirements}\\
   \vspace{0.25cm}
@@ -47,7 +52,7 @@
   \vspace{0.20cm}
   \textbf{\large Hari Vikinesh}\\
   \vspace{0.25cm}
-  \textbf{\large (Roll No. 25m1229)}\\
+  \textbf{\large (Roll No. 25M1229)}\\
   \vspace{1.8cm}
   {Under the guidance of}\\
   \vspace{0.20cm}
@@ -63,48 +68,49 @@
     
   {\textbf{Department of Electrical Engineering}}\\
   {\textbf{Indian Institute of Technology Bombay}}\\
-  {\textbf{October XXYY}}
+  {\textbf{September 2026}}
  
  }
- 
-\renewcommand{\abstractname}{Acknowledgement}
-\begin{abstract}
-I express my gratitude to my guide Prof. Virendra Singh for providing me the opportunity to work on this topic. 
+\clearpage
+\pagenumbering{roman}
+\chapter*{Acknowledgement}
+I express my gratitude to my guide Prof. Virendra Singh for providing me the opportunity to work on this topic. Also, I would like to thank
+the CADSL members for helping with all the doubts and clarification with the topics and help me complete the work.
 \\\\
 \\\\
 \\\\
-XX\\
+Hari Vikinesh\\
 Electrical Engineering\\
-IIT Bombay\\\
-
-\end{abstract}
+IIT Bombay
 
 
-\clearpage 
-\renewcommand{\abstractname}{Abstract} 
-\abstract{XX.
-}
+\chapter*{Abstract}
+\textit{Modern processors rely on memory subsystems including multilevel caches,
+hardware prefetchers, and translation lookaside buffers (TLBs) - to reduce the
+latency gap between the processor and main memory. Because on-chip area and
+power are limited, these structures must be designed and managed efficiently.
+However, optimizing one component in isolation can affect the behavior of
+others: for example, prefetching can change cache-replacement behavior and
+increase pressure on the TLB.}\\
+
+\textit{This seminar surveys cache replacement, instruction and data prefetching,
+TLBs, and cache organizations. It compares their core ideas, assumptions,
+evaluation methods, and interactions, then identifies limitations and
+directions for more holistic memory-subsystem optimization.}
 
 \tableofcontents
+\clearpage
+  \phantomsection
   \addcontentsline{toc}{chapter}{\listfigurename}
   \listoffigures
-%  \printglossaries
-
-%\newglossaryentry{ILP}
-%{name = ILP,
-%description = Instruction Level Parallelism}
-\chapter{Introduction}
-Hello \cite{borkar2011future}
-\section{Section}
-Hello
-\subsection{SubSection}
-Hello
-\chapter{Motivation}
-Hello
-\section{Section}
-Hello \cite{borkar2011future}
-\subsection{SubSection}
-Hello
+\clearpage
+\pagenumbering{arabic}
+\input{introduction}
+\input{results}
+\input{conclusion}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
 \bibliographystyle{ieeetr}
-\bibliography{report}{}
+\bibliography{report,references}
 \end{document}

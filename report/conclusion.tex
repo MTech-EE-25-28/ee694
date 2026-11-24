@@ -1,0 +1,45 @@
+\chapter{Conclusion}
+
+The surveyed work shows that memory-subsystem optimization is most effective
+when it accounts for the cost and context of a memory event. Cache policies
+benefit from protecting lines that cause costly stalls, prefetchers benefit
+from considering both translation and cache effects, and cache organizations
+can reduce unnecessary transfers or exploit data already present elsewhere in
+the hierarchy. These results also show why a policy that improves one
+component in isolation may not improve the complete system.
+
+Several challenges remain: profile and predictor state can become stale as
+workloads change; mechanisms that depend on page crossings or sampled sets
+are sensitive to system configuration; and added metadata, interconnects, or
+DRAM structures carry implementation costs. A useful direction is to
+coordinate replacement, prefetching, and translation management using
+runtime performance signals, while evaluating the resulting trade-offs
+across diverse workloads and system configurations.
+
+\section{Research Directions}
+
+\textbf{Cooperative and adaptive management.} Replacement, prefetching, and
+translation policies could share information about cache pollution, page
+walks, and resource pressure to adapt their decisions together. For example,
+prefetch confidence and translation pressure could inform whether to issue a
+page-crossing request and how strongly to protect its cache line. Such
+coordination should be evaluated against the additional metadata and
+communication it requires.
+
+\textbf{Criticality and execution context.} Cost-aware replacement can be
+extended beyond instruction caching to investigate which data misses delay
+processor progress. Branch history, reuse behavior, and workload phases
+could also help adapt protection levels and predictor parameters instead of
+relying on a single fixed policy.
+
+\textbf{Offline hints with online adaptation.} Profile-guided policies can
+use offline information to identify useful behavior while runtime feedback
+detects when those hints no longer match the current phase. Future work
+could examine how quickly such policies recover from stale profiles and
+whether their benefits persist across different inputs and deployments.
+
+\textbf{Evaluation across systems.} Broader experiments on server and
+other workloads, different page sizes, prefetchers, and core counts would
+help establish where these mechanisms generalize. Evaluations should
+consider performance together with energy, bandwidth, area, and coherence
+or interconnect overhead, particularly when several mechanisms are combined.

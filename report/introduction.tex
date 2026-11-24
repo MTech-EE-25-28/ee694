@@ -1,0 +1,224 @@
+\chapter{Introduction}
+
+\section{Motivation}
+
+Processor execution can outpace the supply of instructions and data from
+main memory. This disparity, commonly called the \emph{memory wall}, can
+leave execution resources idle while requests travel through the memory
+hierarchy. Figure~\ref{fig:memory-wall} illustrates the historical divergence
+between processor and memory performance; the growth rates in the figure
+describe the depicted historical period, but highly applicable to the current days.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{assets/memory_wall.png}
+  \caption[Historical illustration of the memory wall.]{Historical illustration of the memory wall. Source:
+  \url{https://www.rankred.com/worlds-fastest-optical-ram/}.}
+  \label{fig:memory-wall}
+\end{figure}
+
+Modern processors depend on a hierarchy of caches, prefetchers, and
+translation lookaside buffers (TLBs) to bridge the latency gap between the
+processor and main memory. Their effects are coupled: prefetching can reduce
+miss latency but also displace useful data, increase translation pressure, or
+consume bandwidth. With area, power, and bandwidth constrained, improving
+one component alone is therefore not sufficient: its effects on the rest of
+the system must also be considered. This literature review examines recent
+mechanisms that improve individual components while accounting for these
+interactions.
+
+\section{Memory Subsystem Components}
+
+Figure~\ref{fig:memory-subsystem} shows a representative multicore memory
+hierarchy. Its organization varies across processors, but the components
+below illustrate the roles targeted by the papers in this report.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{assets/memory_subsystems.png}
+  \caption{Overview of the processor memory subsystem.}
+  \label{fig:memory-subsystem}
+\end{figure}
+
+\textbf{Caches and replacement.} Caches hold recently accessed memory
+blocks close to the processor. A cache hit supplies a block from that level;
+on a miss, the request must be serviced elsewhere in the hierarchy. The
+small, fast L1 instruction cache supplies instructions to the front end,
+while the L1 data cache serves loads and stores. A larger L2 commonly holds
+both instructions and data, and the last-level cache (LLC) can be shared
+among cores before requests reach main memory. When a set is full, a
+replacement policy chooses which block to evict. The surveyed replacement
+policies improve this choice by considering reuse, miss cost, or the way an
+LLC is divided into slices.
+
+\textbf{Instruction front end and \textmu-op cache.} The front end fetches
+and decodes instructions into micro-operations (\textmu-ops) for execution.
+Some processors also cache decoded \textmu-ops, allowing them to be reused
+without decoding the same instructions again. The surveyed front-end
+policies manage these entries or prefetch \textmu-ops to reduce delays
+following difficult branch predictions.
+
+\textbf{Address translation.} Programs use virtual addresses, which must
+be translated to physical addresses. Instruction and data TLBs cache recent
+translations; a shared TLB can provide another level of translation lookup.
+If the required translation is absent, a page-table walker reads page-table
+entries, potentially causing additional memory accesses. An invalid mapping
+or access can raise a page fault for the operating system to handle.
+Translation-aware policies in this review seek to retain useful
+translations or reduce the cost of page walks.
+
+\textbf{Prefetchers.} Instruction and data prefetchers predict future
+accesses and request blocks before the processor needs them. A timely
+prefetch can hide part of the access latency, but inaccurate requests can
+consume bandwidth or displace useful cache contents. Page-crossing
+prefetches can also require additional address translations. The surveyed
+designs improve prediction or coordinate prefetching with cache and TLB
+management to balance these costs.
+
+\textbf{Main memory and memory controller.} DRAM provides capacity beyond
+the on-chip caches, while the memory controller schedules and manages
+requests to it. Some systems can also use a faster DRAM device as a cache
+for larger memory. The memory-side design discussed later modifies how such
+a DRAM cache checks tags and transfers data.
+
+\chapter{Core Ideas}
+
+\section{Instruction and Front-End Caching}
+
+Alternate Path \textmu-op Cache Prefetching (UCP) uses branch-predictor
+confidence to identify hard-to-predict conditional branches. A separate
+front end explores the alternate direction, fetches and decodes its
+instructions, and inserts the resulting \textmu-ops into the \textmu-op
+cache without sending them through the back end for execution. Exploration
+stops when another difficult branch is encountered or the path becomes
+unlikely to be useful. If the main prediction is wrong, the prefetched
+\textmu-ops can be available during pipeline refill; otherwise, they may
+still serve a later execution of that path \cite{ap_uop}.
+
+FLACK and FURBYS address the distinct replacement behavior of \textmu-op
+caches, where prediction windows (PWs) have different footprints, may be
+partially hit, and are inserted asynchronously. FLACK uses future access
+information to account for each PW's storage use and miss cost, including
+whether an insertion should be bypassed and how pending insertions interact
+with eviction. FURBYS turns these observations into an online,
+profile-guided policy: it groups PWs by profiled hit behavior and uses that
+metadata for insertion and replacement, falling back to SRRIP when
+previously useful PWs appear temporarily inactive \cite{eff_uop}.
+
+EMISSARY uses front-end performance signals rather than reuse alone to
+identify instruction lines worth retaining in the shared L2. It observes
+whether an L1 instruction-cache miss causes decode starvation, using an
+empty issue queue as evidence that the back end has run out of work. Lines
+associated with such events are assigned high priority, while less critical
+lines remain lower priority; a per-set limit prevents high-priority lines
+from displacing all other contents, and periodic resets allow priorities to
+adapt \cite{Emissary}.
+
+ICARUS combines instruction criticality with reuse behavior. Its
+branch-history-based criticality mechanism associates an instruction with
+the recent control-flow context, since the same program counter can have
+different reuse and stall behavior along different paths. Its replacement
+policy then classifies L2 lines by both criticality and whether they have
+already been reused, assigning different protection to the resulting
+categories \cite{icarus}.
+
+\section{Cache Replacement and Organization}
+
+Mockingjay approximates Belady's MIN using a sampled cache and a
+program-counter-based reuse-distance predictor. The sampled sets provide
+reuse-distance observations, which train predictions associated with
+instruction addresses. At insertion, a prediction is converted into an
+estimated-time-remaining (ETR) value that is updated as accesses to the
+set occur; the line with the least favorable predicted reuse time becomes
+the replacement candidate. The same predictions can also guide bypassing
+and treatment of prefetched lines \cite{mockingjay}.
+
+Drishti adapts sampled-cache replacement to sliced, many-core LLCs, where
+independent per-slice predictors see only part of a core's access stream.
+It retains local sampled caches but makes reuse information available to a
+per-core predictor across slices, physically distributing predictor state
+to avoid a single centralized access point. Its Dynamic Sampled Cache
+monitors set activity and selects sets with high miss rates for training,
+rather than relying only on a fixed random sample \cite{drishti}.
+
+Cache Level Prediction aims to avoid serial lookups in cache levels
+unlikely to contain a requested block. A location map (LocMap) records a
+block's likely level; when its metadata is unavailable, a Popular Level
+Detector uses recent level-hit behavior to select a likely destination.
+Depending on prediction confidence, the design can access one level or
+issue accesses to multiple levels, while the coherence directory helps
+redirect requests when the recorded location is stale \cite{clp}.
+
+Zero Inclusion Victim addresses the private-cache invalidations that can
+result when an inclusive LLC evicts a line still held by a core. Rather
+than remove inclusion, it relocates that line to another LLC set with a
+safer replacement candidate. A sparse directory tracks relocated lines,
+and set properties help identify relocation sets, allowing the LLC to make
+a selective global victim choice only when an ordinary local eviction
+would cause an inclusion victim \cite{ziv}.
+
+The XOR Cache exploits duplication between private caches and an inclusive
+LLC as a source of inter-line compression. It selects related lines and
+stores their XOR in one LLC entry; if one original is available in a
+private cache, the other can be reconstructed by XORing it with the stored
+value. The design tracks these relationships as cache lines move or change
+coherence state, and seeks line pairs whose XOR is itself amenable to
+conventional within-line compression \cite{xor}.
+
+\section{Prefetching and Translation Management}
+
+Berti learns local address deltas per load instruction. A history table
+records recent addresses and access times; observed memory latency is used
+to identify which earlier addresses could have led to a timely prefetch
+for the current access. Berti accumulates these deltas by instruction and
+uses their observed coverage as confidence: strong patterns can target L1,
+weaker ones can target L2, and low-confidence patterns are suppressed.
+Resource pressure, such as L1 miss-status holding register occupancy, can
+also influence the prefetch destination \cite{berti}.
+
+ICP targets irregular accesses whose addresses may not repeat, but whose
+generating instructions have repeatable data dependencies. It learns a
+dependency path from an earlier producer instruction to a later irregular
+memory instruction. When data for the producer arrives, a small
+off-pipeline calculator replays the learned address-generation operations;
+a source predictor supplies operands outside that path, allowing ICP to
+compute and prefetch the successor address without using the main execution
+pipeline \cite{icp}.
+
+The MOKA framework, with DRIPPER as a page-crossing filter prototype,
+decides whether a prefetch that crosses a page boundary is worthwhile. It
+combines program features, such as a prefetcher's address delta, with
+system-state features such as shared-TLB miss activity in a learned
+classifier. Feedback buffers record both issued prefetches that prove
+useful and suppressed requests that would have helped; an epoch-based
+controller adjusts the threshold as system pressure changes
+\cite{dripper}.
+
+Enhancing Instruction Prefetching via Cache and TLB Management (IP-CaT)
+combines a translation prefetch buffer (tPB) with a trimodal instruction
+prefetch replacement policy (TIPRP). The tPB retains translations produced
+by page-crossing instruction prefetches without inserting them into the
+shared TLB, where they could displace demand translations. TIPRP adapts
+among protecting prefetched lines, inserting them at low priority, and
+bypassing them from L2, using observed behavior to limit pollution
+\cite{ipcat}.
+
+Instruction-Aware Cooperative TLB and Cache Replacement Policies recognize
+that instruction and data translations compete differently for shared
+translation resources. The iTP policy distinguishes translation types,
+prioritizes instruction translations, and uses reuse information to promote
+them. Because this can increase data-translation misses, xPTP identifies
+data page-table entries in L2 and protects them when appropriate; an
+adaptive controller enables this coordination when shared-TLB pressure is
+high \cite{instaware}.
+
+\section{Memory-Side Caching}
+
+Tag-Enhanced DRAM places tags in dedicated, smaller mats alongside DRAM
+data mats. Tag and data accesses can proceed in parallel, and the tag
+comparison occurs inside DRAM so the controller need not receive a full
+data line just to determine whether the DRAM cache contains it. Early tag
+probes use otherwise available command and hit/miss-bus capacity to report
+the result before a data access completes. A flush buffer temporarily
+holds dirty lines displaced by write misses, avoiding an immediate
+data-bus transfer \cite{tdram}.

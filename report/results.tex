@@ -1,0 +1,121 @@
+\chapter{Results \& Discussion}
+
+Table~\ref{tab:reported-results} summarizes the reported outcomes. The
+simulators, workloads, and comparison baselines differ across studies, so
+these numbers should not be interpreted as a direct ranking of the designs.
+
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}p{0.20\textwidth}p{0.36\textwidth}p{0.25\textwidth}p{0.15\textwidth}@{}}
+\caption{Reported results and evaluation settings.}
+\label{tab:reported-results}\\
+\toprule
+Paper & Reported result and baseline & Simulator and workloads & Storage overhead \\
+\midrule
+\endfirsthead
+\toprule
+Paper & Reported result and baseline & Simulator and workloads & Storage overhead \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
+
+Alternate Path \textmu-op Cache Prefetching \cite{ap_uop}
+& About 2\% average speedup over no prefetch
+& ChampSim; Qualcomm server workloads
+& 8.95--12.95 KB \\
+
+FLACK/FURBYS \cite{eff_uop}
+& FURBYS: 0.47--0.49\% average IPC speedup over LRU
+& Scarab; data-center applications
+& Not reported \\
+
+EMISSARY \cite{Emissary}
+& 3.24\% geomean speedup over TPLRU with FDIP
+& gem5; server applications
+& 4 KB \\
+
+ICARUS \cite{icarus}
+& 5.6\% geomean speedup over TPLRU with FDIP
+& gem5; server applications
+& 8.13 KB \\
+
+Mockingjay \cite{mockingjay}
+& 15.2\% speedup in the reported 4-core evaluation over LRU
+& ChampSim; SPEC 2006/2017, GAP, Qualcomm
+& 31.91 KB/core \\
+
+Drishti (D-Mockingjay) \cite{drishti}
+& Up to 77\% improvement over LRU on \texttt{mcf\_1554B}
+& ChampSim; SPEC 2017, GAP; 32-core, 64 MB LLC
+& 2 KB over Mockingjay/Hawkeye \\
+
+Cache Level Prediction \cite{clp}
+& 6.1\% average speedup over BaselineStrong
+& gem5; SPEC 2017, GABPS, NAS
+& 2 KB/core \\
+
+Zero Inclusion Victim \cite{ziv}
+& Guarantees no inclusion victims and performs close to a non-inclusive LLC
+& Multi2Sim; SPEC CPU 2017, PARSEC, SPEC OMP 2001
+& 6.37 KB/core \\
+
+The XOR Cache \cite{xor}
+& 26.3\% lower energy-delay product than the uncompressed baseline
+& gem5 Ruby; SPEC CPU 2017, PARSEC, PERFECT
+& Not reported \\
+
+Berti \cite{berti}
+& 8.5\% average speedup over IP-Stride
+& ChampSim; SPEC 2017
+& 2.55 KB \\
+
+ICP \cite{icp}
+& 25.51\% improvement over IP-Stride
+& gem5; SPEC 2017, GAP
+& 2.1 KB \\
+
+MOKA/DRIPPER \cite{dripper}
+& 0.4\% IPC improvement in the overall single-core evaluation over Discard PGC
+& gem5 Ruby; SPEC 2006/2017, PARSEC
+& 1.44 KB \\
+
+Enhancing Instruction Prefetching via Cache and TLB Management \cite{ipcat}
+& EPI: 6.1\% single-core speedup; baseline not specified in the presentation
+& ChampSim; Qualcomm server workloads
+& 2 KB/core \\
+
+Instruction-Aware Cooperative TLB and Cache Replacement \cite{instaware}
+& 18.9\% single-threaded IPC improvement over LRU
+& ChampSim; Qualcomm server workloads
+& 768 B \\
+
+Tag-Enhanced DRAM \cite{tdram}
+& 1.23$\times$ speedup over Alloy
+& gem5; GABPS, NPB
+& Not reported \\
+\end{longtable}
+\normalsize
+
+The results illustrate several recurring trade-offs. Cost-aware caching
+improves performance when it protects misses that stall execution rather
+than maximizing hit rate alone. Prefetching can help substantially, but its
+benefit depends on timeliness, translation availability, and pollution
+control. Likewise, structural changes such as sliced predictors or
+tag-enhanced DRAM can improve behavior at the cost of extra metadata,
+interconnect, or device complexity.
+
+The evaluations also expose limits that matter when interpreting the
+reported gains. Profile-guided policies can be sensitive to stale profiles;
+reuse predictors and sampled sets depend on their training and selection
+parameters; and translation-aware mechanisms may offer fewer opportunities
+with larger pages. Berti's per-instruction learning can be challenged by
+many interleaved memory instructions, while cache-level prediction can be
+affected by stale location metadata and coherence activity. These are
+workload- and configuration-dependent designs evaluated with different
+simulators, so broader cross-workload and implementation studies are needed
+before drawing system-wide conclusions.
